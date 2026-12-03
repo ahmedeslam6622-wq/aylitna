@@ -881,9 +881,374 @@ function checkBirthdays() {
     if (b.getMonth() === t.getMonth() && b.getDate() === t.getDate() && !store.get(key)) { store.set(key, 1); setTimeout(() => toast(`🎂 Today is ${n}’s birthday!`, 5000), 2500); }
   }
 }
+
+(function initBirthdayCakeWidget() {
+  // 1. Customize these settings
+  const CONFIG = {
+    birthdayPersonName: "Alex",
+    currentUserName: "You",
+    storageKey: "family_bday_candles_2026",
+    bottomOffset: "84px", // Bottom-right, slightly lifted above nav bars
+    rightOffset: "20px"
+  };
+
+  // Prevent duplicate injection
+  if (document.getElementById("bday-widget-root")) return;
+
+  // 2. Inject CSS Styles
+  const style = document.createElement("style");
+  style.textContent = `
+    #bday-floating-btn {
+      position: fixed;
+      bottom: ${CONFIG.bottomOffset};
+      right: ${CONFIG.rightOffset};
+      z-index: 9998;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border: 2px solid rgba(251, 191, 36, 0.7);
+      border-radius: 999px;
+      background: linear-gradient(135deg, #241e5c, #17143b);
+      color: #fde68a;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35), 0 0 15px rgba(251, 191, 36, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      animation: bdayPulse 2.5s infinite;
+    }
+    #bday-floating-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+    }
+    @keyframes bdayPulse {
+      0%, 100% { box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35), 0 0 12px rgba(251, 191, 36, 0.3); }
+      50% { box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35), 0 0 24px rgba(251, 191, 36, 0.75); }
+    }
+
+    #bday-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 12, 41, 0.85);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #bday-modal-overlay.open {
+      display: flex;
+    }
+    #bday-confetti-canvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .bday-card {
+      position: relative;
+      background: linear-gradient(145deg, #241e5c, #17143b);
+      border: 2px solid rgba(251, 191, 36, 0.45);
+      border-radius: 24px;
+      padding: 28px 22px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+      color: #ffffff;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+      z-index: 2;
+    }
+    .bday-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e5e7eb;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .bday-badge {
+      display: inline-block;
+      background: rgba(251, 191, 36, 0.2);
+      color: #fbbf24;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .bday-title {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 800;
+      color: #fde68a;
+    }
+    .bday-sub {
+      margin: 0 0 24px;
+      font-size: 14px;
+      color: #c7d2fe;
+    }
+    .bday-stage {
+      position: relative;
+      height: 145px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      margin-bottom: 18px;
+    }
+    .bday-glow {
+      position: absolute;
+      top: 8px;
+      width: 115px;
+      height: 115px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.7) 0%, rgba(245, 158, 11, 0) 70%);
+      transform: scale(var(--glow-scale, 1));
+      opacity: var(--glow-opacity, 0.45);
+      transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.5s ease;
+      pointer-events: none;
+    }
+    .bday-flame {
+      width: 18px;
+      height: 28px;
+      background: radial-gradient(ellipse at bottom, #fffbeb 10%, #f59e0b 55%, #ef4444 100%);
+      border-radius: 50% 50% 35% 35%;
+      margin-bottom: 4px;
+      transform-origin: bottom center;
+      transform: scale(var(--flame-scale, 1));
+      box-shadow: 0 0 20px #f59e0b;
+      animation: bdayFlicker 1.3s infinite alternate ease-in-out;
+    }
+    @keyframes bdayFlicker {
+      0% { transform: scale(var(--flame-scale, 1)) rotate(-2deg); }
+      100% { transform: scale(calc(var(--flame-scale, 1) * 1.07)) rotate(2deg); }
+    }
+    .bday-candle {
+      width: 14px;
+      height: 40px;
+      background: repeating-linear-gradient(45deg, #f472b6, #f472b6 6px, #ffffff 6px, #ffffff 12px);
+      border-radius: 4px 4px 0 0;
+    }
+    .bday-cake-top {
+      width: 118px;
+      height: 20px;
+      background: #fbcfe8;
+      border-radius: 12px 12px 4px 4px;
+      box-shadow: 0 4px 0 #f472b6;
+    }
+    .bday-cake-base {
+      width: 134px;
+      height: 42px;
+      background: #ec4899;
+      border-radius: 6px 6px 14px 14px;
+    }
+    .bday-counter-box {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 14px;
+    }
+    .bday-count-num {
+      font-size: 28px;
+      font-weight: 800;
+      color: #fbbf24;
+      line-height: 1.1;
+    }
+    .bday-count-lbl {
+      font-size: 12px;
+      color: #e0e7ff;
+    }
+    .bday-action-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: #1e1b4b;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 20px -5px rgba(245, 158, 11, 0.5);
+    }
+    .bday-action-btn:disabled {
+      background: #4b5563;
+      color: #d1d5db;
+      box-shadow: none;
+      cursor: default;
+    }
+    .bday-log {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #a5b4fc;
+      min-height: 16px;
+    }
+  `;
+  document.head.appendChild(style);
+
+  // 3. Create DOM Elements
+  const root = document.createElement("div");
+  root.id = "bday-widget-root";
+  root.innerHTML = `
+    <button id="bday-floating-btn" aria-label="Celebrate Birthday">
+      <span>🎂</span>
+      <span>Birthday Cake (<span id="bday-mini-count">1</span>)</span>
+    </button>
+
+    <div id="bday-modal-overlay">
+      <canvas id="bday-confetti-canvas"></canvas>
+      <div class="bday-card">
+        <button class="bday-close" id="bday-close-btn" aria-label="Close">✕</button>
+        <div class="bday-badge">Today's Celebration</div>
+        <h2 class="bday-title">Happy Birthday, ${CONFIG.birthdayPersonName}!</h2>
+        <p class="bday-sub">Light a candle to make the family cake shine brighter.</p>
+
+        <div class="bday-stage" id="bday-stage">
+          <div class="bday-glow"></div>
+          <div class="bday-flame"></div>
+          <div class="bday-candle"></div>
+          <div class="bday-cake-top"></div>
+          <div class="bday-cake-base"></div>
+        </div>
+
+        <div class="bday-counter-box">
+          <div class="bday-count-num" id="bday-count-num">1</div>
+          <div class="bday-count-lbl">Family Candles Lit Today</div>
+        </div>
+
+        <button class="bday-action-btn" id="bday-light-btn">🕯️ Light a Candle</button>
+        <div class="bday-log" id="bday-log">Started with 1 starter flame</div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(root);
+
+  // 4. State & Logic
+  const state = {
+    count: Number(localStorage.getItem(CONFIG.storageKey)) || 1,
+    hasLit: localStorage.getItem(`${CONFIG.storageKey}_lit`) === "true"
+  };
+
+  const floatingBtn = document.getElementById("bday-floating-btn");
+  const miniCount = document.getElementById("bday-mini-count");
+  const overlay = document.getElementById("bday-modal-overlay");
+  const closeBtn = document.getElementById("bday-close-btn");
+  const stage = document.getElementById("bday-stage");
+  const countNum = document.getElementById("bday-count-num");
+  const lightBtn = document.getElementById("bday-light-btn");
+  const logEl = document.getElementById("bday-log");
+
+  function syncUI() {
+    const flameScale = Math.min(1 + (state.count - 1) * 0.12, 2.2);
+    const glowScale = Math.min(1 + (state.count - 1) * 0.22, 3.2);
+    const glowOpacity = Math.min(0.45 + (state.count - 1) * 0.08, 0.95);
+
+    stage.style.setProperty("--flame-scale", flameScale.toFixed(2));
+    stage.style.setProperty("--glow-scale", glowScale.toFixed(2));
+    stage.style.setProperty("--glow-opacity", glowOpacity.toFixed(2));
+
+    countNum.textContent = state.count;
+    miniCount.textContent = state.count;
+
+    if (state.hasLit) {
+      lightBtn.disabled = true;
+      lightBtn.textContent = "✨ Your Candle is Lit!";
+      logEl.textContent = `${CONFIG.currentUserName} added light to the cake`;
+    }
+  }
+
+  // 5. Confetti Engine
+  const canvas = document.getElementById("bday-confetti-canvas");
+  const ctx = canvas.getContext("2d");
+  let particles = [];
+  let animRunning = false;
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  function launchConfetti(amount = 75) {
+    const colors = ["#fbbf24", "#f472b6", "#38bdf8", "#a78bfa", "#34d399"];
+    for (let i = 0; i < amount; i++) {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: -10 - Math.random() * 80,
+        size: 6 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vx: -2 + Math.random() * 4,
+        vy: 2.5 + Math.random() * 3.5,
+        rot: Math.random() * 360,
+        vRot: -6 + Math.random() * 12
+      });
+    }
+    if (!animRunning) {
+      animRunning = true;
+      animateConfetti();
+    }
+  }
+
+  function animateConfetti() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+
+      ctx.save();
+ctx.translate(p.x, p.y);
+ctx.rotate((p.rot * Math.PI) / 180);
+ctx.fillStyle = p.color;
+ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+ctx.restore();
+if (p.y > canvas.height + 20) particles.splice(i, 1);
+}
+if (particles.length > 0) {
+requestAnimationFrame(animateConfetti);
+} else {
+animRunning = false;
+}
+}
+// 6. Event Listeners
+floatingBtn.addEventListener("click", () => {
+overlay.classList.add("open");
+launchConfetti(80);
+});
+closeBtn.addEventListener("click", () => {
+overlay.classList.remove("open");
+});
+overlay.addEventListener("click", (e) => {
+if (e.target === overlay) overlay.classList.remove("open");
+});
+lightBtn.addEventListener("click", () => {
+if (state.hasLit) return;
+state.count += 1;
+state.hasLit = true;
+localStorage.setItem(CONFIG.storageKey, state.count);
+localStorage.setItem(${CONFIG.storageKey}_lit, "true");
+syncUI();
+logEl.textContent = 🔥 ${CONFIG.currentUserName} just lit a candle!;
+launchConfetti(50);
+});
+syncUI();
+})();
+toast('Happy Birthday Nany');
 window.AYL = { S, el, toast, beep, buzz, avEl, setAv, colorOf, isOwn };
 
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 S.name = store.get('ayl_name', '');
 if (CFG.GATE_ON) { document.body.dataset.state = 'gate'; sb.auth.getSession().then(({ data }) => data.session?.user?.app_metadata?.unlocked ? begin() : $('#gate-in').focus()); }
 else begin();
+
+
