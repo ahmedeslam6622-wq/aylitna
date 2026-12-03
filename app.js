@@ -882,7 +882,7 @@ function checkBirthdays() {
   }
 }
 
-(function initBirthdayCakeWidget() {
+function initBirthdayCakeWidget() {
   // 1. Customize these settings
   const CONFIG = {
     birthdayPersonName: "Alex",
