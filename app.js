@@ -886,6 +886,42 @@ function checkBirthdays() {
           
 
 toast('Happy Birthday Nany');
+const birthdayBtn = document.getElementById('nanybirthdayspecial');
+
+if (birthdayBtn) {
+  birthdayBtn.addEventListener('click', () => {
+    const emojis = ['🎂', '🎉', '🎈', '🥳', '🎁', '✨', '🍰', '🎊'];
+    const totalEmojis = 35; // Number of emojis per click
+
+    for (let i = 0; i < totalEmojis; i++) {
+      // Stagger the spawn slightly so they fall like rain instead of a flat line
+      setTimeout(() => {
+         toast("HAPPY BIRTHDAY");
+         toast("WOOO");
+        const drop = document.createElement('span');
+        drop.classList.add('birthday-emoji-drop');
+        
+        // Pick a random birthday emoji
+        drop.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+
+        // Randomize horizontal position, size, and fall speed
+        drop.style.left = Math.random() * 100 + 'vw';
+        drop.style.fontSize = (Math.random() * 18 + 20) + 'px'; // 20px to 38px
+        const duration = Math.random() * 2 + 2.5; // 2.5s to 4.5s
+        drop.style.animationDuration = duration + 's';
+
+        document.body.appendChild(drop);
+
+        // Clean up the element after it finishes falling
+        setTimeout(() => {
+          drop.remove();
+        }, duration * 1000);
+        
+      }, i * 40); // 40ms delay between each emoji drop
+    }
+  });
+}
+
 window.AYL = { S, el, toast, beep, buzz, avEl, setAv, colorOf, isOwn };
 
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
