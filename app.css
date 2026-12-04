@@ -149,19 +149,49 @@ body[data-view=feed] #v-feed,body[data-view=add] #v-add,body[data-view=stats] #v
 .newpill{position:sticky;top:calc(var(--top) + 6px);z-index:5;display:block;margin:0 auto 10px;padding:10px 20px;border-radius:999px;background:var(--pri);color:#fff;font-weight:800;font-size:.8125rem;box-shadow:0 8px 20px color-mix(in srgb,var(--pri) 40%,transparent)}
 
 
-#nanybirthdayspecial{
-   display: flex;
-   align-items: center;
-   position: absolute;
-   border-radius: 100%;
-   width: 70px;
-   height: 70px;
-   bottom: 10%;
-   right: 5%;
-   background:var(--glass);
-   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(15px);
-   z-index: 9999999;
+#nanybirthdayspecial {
+  /* Centering the emoji */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: 26px; /* Adjust emoji size as needed */
+
+  /* Positioning & Sizing */
+  position: fixed; /* Keeps it anchored above navbars when scrolling */
+  bottom: 85px;    /* Sits comfortably above standard mobile/bottom navbars */
+  right: 20px;
+  width: 56px;     /* Smaller, standard FAB size */
+  height: 56px;
+  border-radius: 50%;
+  z-index: 9999;   /* High enough to sit above navbars without overdoing it */
+
+  /* Glassmorphism & Shadow */
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.25); /* Subtle glass edge */
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+
+  /* Button Reset & Interactions */
+  padding: 0;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
 }
+
+/* Hover & Click Animations */
+#nanybirthdayspecial:hover {
+  transform: translateY(-4px) scale(1.05);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+}
+
+#nanybirthdayspecial:active {
+  transform: translateY(0) scale(0.92);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
 
 /* ── Post card ────────────────────────────────────────────── */
 .card{background:var(--surf);border:1px solid var(--hair);border-radius:var(--r);margin-bottom:14px;box-shadow:var(--shadow);overflow:clip;content-visibility:auto;contain-intrinsic-size:auto 520px}
