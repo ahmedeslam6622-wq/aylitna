@@ -152,9 +152,10 @@ body[data-view=feed] #v-feed,body[data-view=add] #v-add,body[data-view=stats] #v
 #nanybirthdayspecial{
    position: absolute;
    border-radius: 100%;
-   width: 20%;
-   height: 20%;
-   bottom: 15px;
+   width: 150px;
+   height: 150px;
+   bottom: 20%;
+   background:var(--glass);
    z-index: 9999999;
 }
 
