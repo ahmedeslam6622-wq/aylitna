@@ -887,8 +887,8 @@ function checkBirthdays() {
 
 toast('Happy Birthday Nany');
 const birthdayBtn = document.getElementById('nanybirthdayspecial');
-
-if (birthdayBtn) {
+const bool = true;
+if (bool) {
   birthdayBtn.addEventListener('click', () => {
     const emojis = ['🎂', '🎉', '🎈', '🥳', '🎁', '✨', '🍰', '🎊'];
     const totalEmojis = 35; // Number of emojis per click
