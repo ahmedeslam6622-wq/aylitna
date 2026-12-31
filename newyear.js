@@ -72,6 +72,11 @@
   hero.querySelector('.btn').onclick = () => fab.click();
   /* light follows your finger */
   addEventListener('pointerdown', e => { const t = e.target.closest?.('button,.card,#hero'); if (!t) return; const r = t.getBoundingClientRect(); t.style.setProperty('--mx', e.clientX - r.left + 'px'); t.style.setProperty('--my', e.clientY - r.top + 'px'); }, { passive: true });
+  new MutationObserver(() => q('#out').textContent && q('#out').scrollIntoView({ block: 'center' })).observe(q('#out'), { childList: true });
+  /* keep the blurs; rest the background while scrolling or in a pop-up */
+  document.head.append(el('style', {}));
+  document.head.lastElementChild.textContent = 'body::before{filter:blur(30px);animation:aur 16s ease-in-out infinite alternate}body.calm::before{animation-play-state:paused}body:has(dialog[open])::before{animation-play-state:paused}@media (prefers-reduced-motion:reduce){body::before{animation:none}}';
+  let rest; addEventListener('scroll', () => { document.body.classList.add('calm'); clearTimeout(rest); rest = setTimeout(() => document.body.classList.remove('calm'), 250); }, { capture: true, passive: true });
   let timer;
   fab.onclick = () => { tick(); timer = setInterval(tick, 1000); q('#out').textContent = ''; hub.showModal(); };
   hub.addEventListener('close', () => clearInterval(timer));
