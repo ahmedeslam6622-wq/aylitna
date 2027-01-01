@@ -286,7 +286,7 @@ feedEl.addEventListener('scroll', e => {          // carousel counter + dots (sc
   const cnt = $('.cnt', car); const txt = `${i + 1}/${t.children.length}`;
   if (cnt.textContent !== txt) { cnt.textContent = txt; $$('.dots i', car).forEach((d, k) => d.classList.toggle('on', k === i)); }
 }, { capture: true, passive: true });
-document.addEventListener('play', e => { if (e.target.tagName === 'VIDEO') { $$('video').forEach(v => v !== e.target && v.pause()); const b = e.target.nextElementSibling; if (b) b.hidden = true; } }, true);
+document.addEventListener('play', e => { if (e.target.tagName === 'VIDEO' && !e.target.closest('#call')) { $$('video').forEach(v => v !== e.target && !v.closest('#call') && v.pause()); const b = e.target.nextElementSibling; if (b?.classList.contains('vplay')) b.hidden = true; } }, true);
 document.addEventListener('pause', e => { if (e.target.tagName === 'VIDEO') { const b = e.target.nextElementSibling; if (b?.classList.contains('vplay')) b.hidden = false; } }, true);
 document.addEventListener('ended', e => { const b = e.target.nextElementSibling; if (b?.classList.contains('vplay')) b.hidden = false; }, true);
 
@@ -791,7 +791,7 @@ function sub(key, table, fn) {
     if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { clearTimeout(CH[key + 'T']); CH[key + 'T'] = setTimeout(() => document.visibilityState === 'visible' && sub(key, table, fn), 4000); }
   });
 }
-const subscribeAll = () => { sub('posts', 'posts', onPost); sub('messages', 'messages', onMsg); sub('comments', 'comments', onCmt); sub('profiles', 'profiles', onProfile); };
+const subscribeAll = async () => { const { data } = await sb.auth.getSession(); if (data.session) await sb.realtime?.setAuth?.(data.session.access_token); sub('posts', 'posts', onPost); sub('messages', 'messages', onMsg); sub('comments', 'comments', onCmt); sub('profiles', 'profiles', onProfile); };
 const unsubscribeAll = () => ['posts', 'messages', 'comments', 'profiles'].forEach(k => { if (CH[k]) { sb.removeChannel(CH[k]); CH[k] = null; } });
 function onPost({ eventType: t, new: n, old: o }) {
   if (t === 'INSERT') { if (S.posts.some(p => p.id === n.id)) return; S.posts.unshift(n); isOwn(n.name) ? renderFeed() : newPostArrived(); }
@@ -893,3 +893,32 @@ S.name = store.get('ayl_name', '');
 if (CFG.GATE_ON) { document.body.dataset.state = 'gate'; sb.auth.getSession().then(({ data }) => data.session?.user?.email === CFG.FAMILY_EMAIL ? begin() : $('#gate-in').focus()); }
 else begin();
 
+
+
+/* backup for live chat: re-check the open chat every 4 s */
+let syncing = false;
+async function syncChat() {
+  if (syncing || document.hidden || !S.ready || S.view !== 'chat') return;
+  const key = S.chatTab === 'thread' ? threadKey() : null, list = () => key ? (S.dms[key] || []) : S.msgs;
+  const sig = () => list().map(m => m.id).join(), before = sig();
+  if (before.includes('tmp')) return;
+  syncing = true;
+  try {
+    await (S.chatTab === 'group' ? db.group() : db.dmAll());
+    if (key) { S.dmUnread[key] = 0; store.set('ayl_dmseen_' + key, Date.now()); }
+    if (sig() !== before) { if (S.chatTab === 'dms') renderDmList(); else renderMsgs(list(), key); }
+    updateBadges();
+  } finally { syncing = false; }
+}
+setInterval(syncChat, 4000);
+document.addEventListener('visibilitychange', syncChat);
+/* hold a reaction, or tap "Seen by", to see every name */
+let holdT, held = false;
+document.addEventListener('pointerdown', e => { held = false; const b = e.target.closest('.rxn-pill'); if (b) holdT = setTimeout(() => { held = true; toast(`${b.dataset.e} ${b.title}`, 3500); }, 450); });
+for (const t of ['pointerup', 'pointercancel', 'scroll']) document.addEventListener(t, () => clearTimeout(holdT), true);
+document.addEventListener('contextmenu', e => { if (e.target.closest('.rxn-pill')) e.preventDefault(); });
+document.addEventListener('click', e => {
+  if (held && e.target.closest('.rxn-pill')) { held = false; e.stopPropagation(); e.preventDefault(); return; }
+  const sn = e.target.closest('[data-f="seen"]'), id = sn?.closest('.card')?.dataset.id;
+  if (id) toast('👀 ' + (S.seen[id] || []).filter(x => !isOwn(x)).join(', '), 3500);
+}, true);
