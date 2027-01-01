@@ -4,7 +4,7 @@
      the fresh copy is fetched in the background for next launch.
    · Cloudinary images: cache-first (capped). Videos/API/realtime are never touched.
    Bump VERSION whenever you deploy changed files. */
-const VERSION = 'v9';
+const VERSION = 'v10';
 const SHELL = `ayl-shell-${VERSION}`, IMGS = 'ayl-photos-v2', MAX_IMGS = 160;
 const FILES = ['./', 'index.html', 'app.css', 'config.js', 'app.js', 'calls.js', 'newyear.js', 'glass.css', 'manifest.json', 'icon.png'];
 
