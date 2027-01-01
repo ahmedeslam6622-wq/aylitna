@@ -890,7 +890,6 @@ window.AYL = { say: t => { go('chat'); setChatTab('group'); $('#chat-in').value 
 
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 S.name = store.get('ayl_name', '');
-if (CFG.GATE_ON) { document.body.dataset.state = 'gate'; sb.auth.getSession().then(({ data }) => data.session?.user?.app_metadata?.unlocked ? begin() : $('#gate-in').focus()); }
+if (CFG.GATE_ON) { document.body.dataset.state = 'gate'; sb.auth.getSession().then(({ data }) => data.session?.user?.email === CFG.FAMILY_EMAIL ? begin() : $('#gate-in').focus()); }
 else begin();
-
 
