@@ -76,6 +76,7 @@ window.Calls = (() => {
   }
   function wire(c) {
     c.on('stream', remote => {
+      if (c !== call) return;                 // late event from an earlier call
       setState('active'); clearTimeout(noAnswer); stopRing();
       if (!audioEl) { audioEl = document.createElement('audio'); audioEl.autoplay = true; audioEl.setAttribute('playsinline', ''); document.body.append(audioEl); }
       audioEl.srcObject = remote;
@@ -85,8 +86,8 @@ window.Calls = (() => {
       const rv = $('#remoteVideo'), hasV = remote.getVideoTracks().length > 0;   // shown when their camera is on
       rv.srcObject = remote; rv.classList.toggle('show', hasV && remoteCam); rv.play?.().catch(() => {});
     });
-    c.on('close', () => { if (state !== 'idle') { toast('Call ended'); reset(); } });
-    c.on('error', () => { toast('Call error', 2400, true); reset(); });
+    c.on('close', () => { if (c === call && state !== 'idle') { toast('Call ended'); reset(); } });
+    c.on('error', () => { if (c === call) { toast('Call error', 2400, true); reset(); } });
   }
   function startRing() { stopRing(); beep('ring'); ring = setInterval(() => beep('ring'), 3000); }
   function stopRing() { clearInterval(ring); ring = null; }
